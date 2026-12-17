@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SILVERONSTREAM // SYSTEM TERMINAL</title>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    :root {
+      --bg-void: #070809;
+      --bg-panel: #0e1013;
+      --bg-header: #16191e;
+      --silver-main: #d8dde6;
+      --silver-dim: #7b8494;
+      --border-glow: rgba(216, 221, 230, 0.55);
+      --border-subtle: rgba(216, 221, 230, 0.2);
+      --live-accent: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-void);
+      color: var(--silver-main);
+      font-family: 'Share Tech Mono', monospace;
+      min-height: 100vh;
+      padding: 18px;
+      overflow-x: hidden;
+      position: relative;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Subtle CRT Scanlines & Vignette */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%,
+        rgba(0, 0, 0, 0.38) 50%
+      );
+      background-size: 100% 4px;
+      z-index: 999;
+      pointer-events: none;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle, transparent 62%, rgba(0, 0, 0, 0.78) 100%);
+      z-index: 998;
+      pointer-events: none;
+      animation: crtFlicker 6s infinite;
+    }
+
+    @keyframes crtFlicker {
+      0%, 100% { opacity: 0.96; }
+      48% { opacity: 0.96; }
+      50% { opacity: 0.89; }
+      52% { opacity: 0.97; }
+      82% { opacity: 0.95; }
+      83% { opacity: 0.86; }
+      84% { opacity: 0.96; }
+    }
+
+    /* Main Terminal Container */
+    .terminal-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      animation: subtleTextJitter 10s infinite;
+    }
+
+    @keyframes subtleTextJitter {
+      0%, 96%, 100% { text-shadow: 0 0 4px rgba(216, 221, 230, 0.25); }
+      97% { text-shadow: -1px 0 6px rgba(216, 221, 230, 0.5), 1px 0 2px rgba(255, 255, 255, 0.3); }
+      98% { text-shadow: 1px 0 4px rgba(216, 221, 230, 0.3); }
+    }
+
+    /* Window Box Styling */
+    .crt-window {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glow);
+      box-shadow: 0 0 14px rgba(216, 221, 230, 0.08), inset 0 0 18px rgba(0, 0, 0, 0.85);
+      position: relative;
+    }
+
+    .window-bar {
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border-glow);
+      padding: 6px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--silver-main);
+    }
+
+    .window-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .window-dots span {
+      width: 9px;
+      height: 9px;
+      border: 1px solid var(--silver-main);
+      display: inline-block;
+    }
+
+    .window-dots span.filled {
+      background: var(--silver-main);
+    }
+
+    /* Top System Header */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 18px;
+      gap: 12px;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 1.25rem;
+      text-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
+    }
+
+    .live-badge {
+      border: 1px solid var(--live-accent);
+      padding: 2px 8px;
+      font-size: 0.78rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.25);
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--live-accent);
+      border-radius: 50%;
+      animation: pulse 1.4s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.2; }
+    }
+
+    .sys-clock {
+      font-size: 0.95rem;
+      color: var(--silver-main);
+      border: 1px solid var(--border-subtle);
+      padding: 5px 12px;
+      background: #090a0c;
+    }
+
+    /* Main Stream + Chat Grid */
+    .stream-grid {
+      display: grid;
+      grid-template-columns: 1fr 350px;
+      gap: 16px;
+    }
+
+    .video-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+    }
+
+    .video-wrapper iframe,
+    .chat-wrapper iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
+
+    .chat-wrapper {
+      height: 100%;
+      min-height: 480px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chat-wrapper .iframe-hold {
+      flex: 1;
+    }
+
+    /* Bottom Info & Specs Panels */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 0.8fr;
+      gap: 16px;
+    }
+
+    .panel-body {
+      padding: 16px;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      color: var(--silver-dim);
+    }
+
+    .panel-body strong {
+      color: var(--silver-main);
+      font-weight: normal;
+    }
+
+    .spec-list {
+      list-style: none;
+      display: grid;
+      gap: 8px;
+    }
+
+    .spec-list li {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px dashed var(--border-subtle);
+      padding-bottom: 4px;
+    }
+
+    .social-links {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .terminal-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-decoration: none;
+      color: var(--silver-main);
+      border: 1px solid var(--border-glow);
+      padding: 9px 12px;
+      background: rgba(255, 255, 255, 0.02);
+      transition: all 0.15s ease;
+    }
+
+    .terminal-btn:hover {
+      background: var(--silver-main);
+      color: var(--bg-void);
+      box-shadow: 0 0 12px rgba(216, 221, 230, 0.5);
+    }
+
+    @media (max-width: 1024px) {
+      .stream-grid {
+        grid-template-columns: 1fr;
+      }
+      .chat-wrapper {
+        height: 420px;
+      }
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="terminal-shell">
+
+    <!-- TOP SYSTEM BAR -->
+    <header class="crt-window top-bar">
+      <div class="brand-title">
+        <span>&gt; SILVERONSTREAM // VTUBER_FEED</span>
+        <span class="live-badge"><span class="live-dot"></span> LIVE SIGNAL</span>
+      </div>
+      <div class="sys-clock" id="sys-clock">SYS_TIME // INITIALIZING...</div>
+    </header>
+
+    <!-- MAIN STREAM & CHAT VIEWPORT -->
+    <main class="stream-grid">
+      <!-- TWITCH VIDEO PLAYER -->
+      <section class="crt-window">
+        <div class="window-bar">
+          <span>[ STREAM_OUTPUT.EXE — 1080P60 ]</span>
+          <div class="window-dots">
+            <span></span><span></span><span class="filled"></span>
+          </div>
+        </div>
+        <div class="video-wrapper">
+          <iframe id="twitch-player" allowfullscreen="true" scrolling="no"></iframe>
+        </div>
+      </section>
+
+      <!-- TWITCH LIVE CHAT -->
+      <aside class="crt-window chat-wrapper">
+        <div class="window-bar">
+          <span>[ COMM_RELAY // CHAT ]</span>
+          <div class="window-dots">
+            <span></span><span class="filled"></span>
+          </div>
+        </div>
+        <div class="iframe-hold">
+          <iframe id="twitch-chat" scrolling="no"></iframe>
+        </div>
+      </aside>
+    </main>
+
+    <!-- LOWER DECK: ABOUT / HARDWARE SPECS / COMMS -->
+    <section class="bottom-grid">
+      <!-- ABOUT ME PANEL -->
+      <div class="crt-window">
+        <div class="window-bar">
+          <span>// ABOUT_UNIT</span>
+          <span>[01]</span>
+        </div>
+        <div class="panel-body">
+          <p>&gt; GREETINGS, OPERATOR.</p>
+          <br />
+          <p>
+            BROADCASTING RETRO GAMES AND VARIETY CHAOS FROM AN 80S MAINFRAME.
+            INITIALIZE CHAT TO INTERACT WITH THE SYSTEM.
+          </p>
+        </div>
+      </div>
+
+      <!-- PC / STREAM GEAR SPECS -->
+      <div class="crt-window">
+        <div class="window-bar">
+          <span>// HARDWARE_SPECS</span>
+          <span>[02]</span>
+        </div>
+        <div class="panel-body">
+          <ul class="spec-list">
+            <li><span>CPU:</span> <strong>RYZEN 9 7950X</strong></li>
+            <li><span>GPU:</span> <strong>RX 7900XTX</strong></li>
+            <li><span>RAM:</span> <strong>96GB DDR5 6400MHZ</strong></li>
+            <li><span>MIC:</span> <strong>FiFine AM8 + FiFine SC3</strong></li>
+            <li><span>TRACKING:</span> <strong>BRIO 4K Stream Edition + Leap Motion</strong></li>
+          </ul>
+        </div>
+      </div>
+
+ <!-- SOCIAL / PANEL LINKS -->
+      <div class="crt-window">
+        <div class="window-bar">
+          <span>// EXT_LINKS</span>
+          <span>[03]</span>
+        </div>
+        <div class="panel-body social-links">
+          <a href="https://www.twitch.tv/silveronstream" target="_blank" rel="noopener noreferrer" class="terminal-btn"><span>&gt; TWITCH_CHANNEL</span><span>[↗]</span></a>
+          <a href="https://silveronstream.bsky.social" target="_blank" rel="noopener noreferrer" class="terminal-btn"><span>&gt; BLUESKY_FEED</span><span>[↗]</span></a>
+          <a href="https://www.reddit.com/r/SilverOnStream/" target="_blank" rel="noopener noreferrer" class="terminal-btn"><span>&gt; REDDIT_SUB</span><span>[↗]</span></a>
+          <a href="https://discord.gg/jQmEx87yx" target="_blank" rel="noopener noreferrer" class="terminal-btn"><span>&gt; DISCORD_SERVER</span><span>[↗]</span></a>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // 1. Dynamically build Twitch Embed URLs using current hostname (works on localhost AND live domains!)
+    const channelName = "silveronstream";
+    const parentDomain = window.location.hostname || "localhost";
+
+    document.getElementById("twitch-player").src =
+      "https://" + "player.twitch.tv/?channel=" + channelName + "&parent=" + parentDomain + "&muted=true";
+
+	document.getElementById("twitch-chat").src =
+	"https://" + "www.twitch.tv/embed/" + channelName + "/chat?parent=" + parentDomain + "&darkpopout";
+
+    // 2. Live System Clock
+    function updateClock() {
+      const now = new Date();
+      const dateStr = now.toISOString().slice(0, 10);
+      const timeStr = now.toTimeString().slice(0, 8);
+      document.getElementById("sys-clock").textContent = "SYS_TIME // " + dateStr + " " + timeStr;
+    }
+
+    setInterval(updateClock, 1000);
+    updateClock();
+  </script>
+</body>
+</html>
